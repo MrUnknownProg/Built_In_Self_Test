@@ -10,11 +10,11 @@ A Verilog design that tests an on-chip Block RAM, locates failing addresses and 
 - **Built-in redundancy:** 1K × 32 BRAM, split into 256 words under test (0–255) and 768 spare words (256–1023)
 - **Controllable fault injection:** 8 switch-enabled faults at LFSR-generated addresses
 - **Persistent repair map:** survives a normal reset and is cleared only by `repair_reset_i`
-- **Self-checking integration test:** 13 of 13 tests pass
+- **Self-checking verification:** directed and randomized tests, all passing
 
 ## Architecture
 
-![Block diagram](Block_design/Block_diagram.png)
+![Block diagram](images/Block_diagram.png)
 
 The controller sequences the test, the comparator checks each word read back, the repair controller records failing addresses, and the address remapper redirects later accesses to spares.
 
@@ -65,7 +65,7 @@ The BRAM is a Xilinx Block Memory Generator (simple dual port) instantiated in t
 
 ## Vivado block design
 
-![Vivado block design](Block_design/Block_Design.png)
+![Vivado block design](images/Block_design.png)
 
 ## Top-level interface
 
@@ -91,54 +91,45 @@ The BRAM is a Xilinx Block Memory Generator (simple dual port) instantiated in t
 
 ## Verification
 
-The integration testbench `tb_top_module.v` covers:
+| Testbench | Covers | Result |
+|---|---|---|
+| `tb_top_module.v` | Baseline, single, multiple and all-8 faults, spare order, retest | 13 / 13 tests |
+| `tb_mbist_top.sv` | Interface-based directed and randomized tests | 103 / 103 checks |
+| `tb_randomization.sv` | Random fault count and activation order (20 runs) | 103 / 103 checks |
 
-- Fault-free baseline
-- LFSR address sequence
-- Single, multiple and all-eight faults
-- Spare allocation, uniqueness and activation order
-- Repair retention across reset
-- Clean retest after repair (0 failures)
+Results are from Icarus Verilog, with behavioural stand-ins for the two Xilinx IP blocks. `tb_func_coverage.sv` defines covergroups and crosses, and needs a simulator that supports them, such as Vivado XSim.
 
-**Result: 13 passed, 0 failed.** This was simulated in Icarus Verilog with behavioural stand-ins for the two Xilinx IP blocks.
+### Simulation waveform
 
-The repository also holds SystemVerilog testbenches for constrained-random testing, assertions and functional coverage. See *Known limitations* for their status.
+![Simulation waveform](images/Waveform.png)
+
+This run of `tb_top_module.v` shows faults being detected (`fail_count_o_0`), spares being assigned (`repaired_physical_addr_o_0`) and retests after repair.
 
 ## Repository structure
 
 ```text
 Built_In_Self_Test/
-├── Block_design/
-│   ├── Block_diagram.png          High-level architecture
-│   └── Block_Design.png           Vivado IP Integrator view
 ├── Codes/
-│   ├── rtl/
-│   │   ├── control_logic.v        Test FSM
-│   │   ├── addr_gen.v             Address counter
-│   │   ├── data_gen.v             Test patterns
-│   │   ├── LFSR.v                 Fault address generator
-│   │   ├── fault_order_capture.v  Switch order logger
-│   │   ├── fault_inject.v         Fault model
-│   │   ├── comparator.v           Response checker
-│   │   ├── repair_controller.v    Spare allocation
-│   │   ├── address_remapper.v     Address redirect
-│   │   ├── design_2.bd            Vivado block design
-│   │   ├── design_2.v             Generated netlist
-│   │   └── design_2_wrapper.v     Generated top wrapper
+│   ├── interface/mbist_if.sv      SystemVerilog interface
+│   ├── rtl/                       Verilog modules and Vivado block design
 │   └── testbench/
 │       ├── tb_top_module.v        Self-checking integration test
-│       ├── tb_mbist_top.sv        SystemVerilog top-level test
-│       ├── tb_random.sv           Random test
-│       ├── assertion_coverage.sv  Assertions and coverage
+│       ├── tb_mbist_top.sv        Interface-based test
+│       ├── tb_randomization.sv    Randomized test
 │       ├── tb_func_coverage.sv    Functional coverage
-│       └── tb_*.v                 Unit tests (addr, data, compare, LFSR, MISR)
+│       └── tb_*.v                 Early unit tests
+├── doc/                           Synopsis and presentation
+├── images/                        Block diagrams and waveform
 └── README.md
 ```
 
 ## Running the simulation (Vivado)
 
 1. Create a project for part `xc7s50csga324-1`.
-2. Add the files in `Codes/rtl/`, and recreate or import `design_2.bd` with its Block Memory Generator.
+2. Add the files in `Codes/rtl/` and `Codes/interface/`, and recreate or import `design_2.bd` with its Block Memory Generator.
 3. The testbenches instantiate `top_mbist`, so rename the module in `design_2_wrapper.v` from `design_2_wrapper` to `top_mbist`.
-4. Set `tb_top_module.v` (module `tb_top_mbist`) as the simulation top.
+4. Set the testbench you want to run as the simulation top.
 5. Run behavioural simulation until `$finish` and read the summary in the console.
+
+## Authors
+- [Rutuj Rotkar](https://github.com/MrUnknownProg)
