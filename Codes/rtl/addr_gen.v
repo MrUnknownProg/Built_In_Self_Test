@@ -14,8 +14,6 @@ module addr_gen #(
 
     output wire addr_done_o
 );
-    
-    reg [ADDR_WIDTH-1:0] addr_o;
 
     localparam [ADDR_WIDTH-1:0] MIN_ADDR = {ADDR_WIDTH{1'b0}};
 
