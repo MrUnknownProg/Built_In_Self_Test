@@ -118,7 +118,7 @@ Built_In_Self_Test/
 │       ├── tb_randomization.sv    Randomized test
 │       ├── tb_func_coverage.sv    Functional coverage
 │       └── tb_*.v                 Early unit tests
-├── doc/                           Synopsis and presentation
+├── doc/                           Synopsis
 ├── images/                        Block diagrams and waveform
 └── README.md
 ```
